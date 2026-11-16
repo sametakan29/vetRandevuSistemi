@@ -1,0 +1,48 @@
+﻿@model IReadOnlyList<ClinicDto>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<div class="p-4 p-md-5 mb-4 rounded-3 bg-white border shadow-sm">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h1 class="display-6 fw-bold text-success">Veteriner Kliniği Randevu &amp; Hasta Takip Sistemi</h1>
+            <p class="lead text-muted mb-3">
+                Evcil dostlarınızın muayene, aşı takvimi ve randevu süreçlerini tek noktadan yönetin.
+            </p>
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-success" asp-controller="Clinics" asp-action="Index">Klinikleri İncele</a>
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a class="btn btn-outline-success" asp-controller="Account" asp-action="Register">Hemen Üye Ol</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h4 mb-3">Aktif Kliniklerimiz</h2>
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz aktif klinik tanımlanmamıştır.</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var clinic in Model)
+        {
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title text-success">@clinic.Name</h5>
+                        <p class="card-text text-muted mb-2">@clinic.Address</p>
+                        <div class="small text-secondary">
+                            <div><strong>Telefon:</strong> @clinic.Phone</div>
+                            <div><strong>Çalışma Saatleri:</strong> @clinic.OpeningTime - @clinic.ClosingTime</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
