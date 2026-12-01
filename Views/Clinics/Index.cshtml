@@ -55,10 +55,13 @@ else
                         {
                             <td class="text-end text-nowrap">
                                 <a asp-action="Edit" asp-route-id="@clinic.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
-                                <form asp-action="Delete" asp-route-id="@clinic.Id" method="post" class="d-inline"
-                                      onsubmit="return confirm('Bu kliniği silmek istediğinize emin misiniz?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                                </form>
+                                @if (clinic.IsActive)
+                                {
+                                    <form asp-action="Delete" asp-route-id="@clinic.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu kliniği pasife almak istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Pasife Al</button>
+                                    </form>
+                                }
                             </td>
                         }
                     </tr>

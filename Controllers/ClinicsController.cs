@@ -44,7 +44,7 @@ public class ClinicsController(IClinicService clinicService) : Controller
     [Authorize(Roles = RoleNames.Admin)]
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
-        var clinic = await clinicService.GetByIdAsync(id, ct);
+        var clinic = await clinicService.GetByIdAsync(id, onlyActive: false, ct);
         if (clinic is null)
             return NotFound();
 

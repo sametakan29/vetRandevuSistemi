@@ -43,6 +43,12 @@ public class AccountController(
             return RedirectToAction("Index", "Home");
         }
 
+        if (result.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "Hesabınız pasif durumdadır veya kilitlenmiştir.");
+            return View(model);
+        }
+
         ModelState.AddModelError(string.Empty, "E-posta veya şifre hatalı.");
         return View(model);
     }

@@ -28,6 +28,18 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Clinics" asp-action="Index">Klinikler</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Services" asp-action="Index">Hizmetler</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Veterinarians" asp-action="Index">Veterinerler</a>
+                        </li>
+                        @if (User.IsInRole(RoleNames.Vet))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-warning" asp-controller="Veterinarians" asp-action="MyAvailability">Çalışma Saatlerim</a>
+                            </li>
+                        }
                     </ul>
                     <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
@@ -92,9 +104,9 @@
     </div>
 
     <footer class="border-top bg-white py-3 text-muted small mt-auto">
-        <div class="container d-flex justify-content-between">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
             <span>&copy; 2026 - PatiVet Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
-            <span>API: <code>/api/clinics</code> &middot; MCP: <code>/mcp</code></span>
+            <span>API: <code>/api/clinics</code> &middot; <code>/api/services</code> &middot; <code>/api/veterinarians</code> &middot; MCP: <code>/mcp</code></span>
         </div>
     </footer>
 

@@ -37,4 +37,7 @@ public class Clinic
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public ICollection<ClinicServiceItem> Services { get; set; } = [];
+    public ICollection<Veterinarian> Veterinarians { get; set; } = [];
 }

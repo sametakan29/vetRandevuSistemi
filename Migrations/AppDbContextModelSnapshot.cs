@@ -267,6 +267,136 @@ namespace VetRandevuSistemi.Migrations
                     b.ToTable("Clinics");
                 });
 
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.ClinicServiceItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId", "Name");
+
+                    b.ToTable("ClinicServices", t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicServices_DurationMinutes", "\"DurationMinutes\" >= 5");
+                        });
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.VetAvailability", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("VeterinarianId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VeterinarianId", "DayOfWeek", "StartTime");
+
+                    b.ToTable("VetAvailabilities");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.Veterinarian", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Specialties")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Veterinarians");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.VeterinarianService", b =>
+                {
+                    b.Property<int>("VeterinarianId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ClinicServiceItemId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("VeterinarianId", "ClinicServiceItemId");
+
+                    b.HasIndex("ClinicServiceItemId");
+
+                    b.ToTable("VeterinarianServices");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -316,6 +446,85 @@ namespace VetRandevuSistemi.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.ClinicServiceItem", b =>
+                {
+                    b.HasOne("VetRandevuSistemi.Models.Entities.Clinic", "Clinic")
+                        .WithMany("Services")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.VetAvailability", b =>
+                {
+                    b.HasOne("VetRandevuSistemi.Models.Entities.Veterinarian", "Veterinarian")
+                        .WithMany("Availabilities")
+                        .HasForeignKey("VeterinarianId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Veterinarian");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.Veterinarian", b =>
+                {
+                    b.HasOne("VetRandevuSistemi.Models.Entities.Clinic", "Clinic")
+                        .WithMany("Veterinarians")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VetRandevuSistemi.Models.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.VeterinarianService", b =>
+                {
+                    b.HasOne("VetRandevuSistemi.Models.Entities.ClinicServiceItem", "ClinicServiceItem")
+                        .WithMany("VeterinarianServices")
+                        .HasForeignKey("ClinicServiceItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VetRandevuSistemi.Models.Entities.Veterinarian", "Veterinarian")
+                        .WithMany("VeterinarianServices")
+                        .HasForeignKey("VeterinarianId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClinicServiceItem");
+
+                    b.Navigation("Veterinarian");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.Clinic", b =>
+                {
+                    b.Navigation("Services");
+
+                    b.Navigation("Veterinarians");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.ClinicServiceItem", b =>
+                {
+                    b.Navigation("VeterinarianServices");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.Veterinarian", b =>
+                {
+                    b.Navigation("Availabilities");
+
+                    b.Navigation("VeterinarianServices");
                 });
 #pragma warning restore 612, 618
         }

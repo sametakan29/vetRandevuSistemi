@@ -1,0 +1,157 @@
+@using System.Text.Json
+@model CreateVeterinarianViewModel
+@{
+    ViewData["Title"] = "Yeni Veteriner Hekim";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3 text-success">Yeni Veteriner Hekim Ekle</h2>
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" placeholder="Örn: Vet. Hek. Ayşe Yılmaz" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ClinicId" class="form-label"></label>
+                            <select asp-for="ClinicId" asp-items="Model.Clinics" class="form-select">
+                                <option value="">-- Klinik Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="ClinicId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ConfirmPassword" class="form-label"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Specialties" class="form-label"></label>
+                        <input asp-for="Specialties" class="form-control" placeholder="Örn: Küçük Hayvan, Cerrahi, Dermatoloji" />
+                        <span asp-validation-for="Specialties" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Bio" class="form-label"></label>
+                        <textarea asp-for="Bio" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Bio" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Verebildiği Hizmetler</label>
+                        <div id="servicesContainer" class="border rounded p-3 bg-light">
+                            <span class="text-muted small">Hizmetleri görmek için önce klinik seçiniz.</span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const clinicSelect = document.getElementById('ClinicId');
+            const container = document.getElementById('servicesContainer');
+            const initialClinicId = clinicSelect.value;
+            const initialSelectedIds = new Set(@Html.Raw(JsonSerializer.Serialize(Model.SelectedServiceIds ?? new List<int>())));
+
+            async function loadServices(clinicId, preserveInitial) {
+                container.textContent = '';
+                if (!clinicId) {
+                    const msg = document.createElement('span');
+                    msg.className = 'text-muted small';
+                    msg.textContent = 'Hizmetleri görmek için önce klinik seçiniz.';
+                    container.appendChild(msg);
+                    return;
+                }
+
+                const loading = document.createElement('span');
+                loading.className = 'text-muted small';
+                loading.textContent = 'Hizmetler yükleniyor...';
+                container.appendChild(loading);
+
+                try {
+                    const res = await fetch(`/api/services?clinicId=${encodeURIComponent(clinicId)}`);
+                    if (!res.ok) throw new Error('API hatası');
+                    const services = await res.json();
+                    container.textContent = '';
+
+                    if (!services.length) {
+                        const empty = document.createElement('span');
+                        empty.className = 'text-muted small';
+                        empty.textContent = 'Bu klinikte aktif hizmet bulunmamaktadır.';
+                        container.appendChild(empty);
+                        return;
+                    }
+
+                    services.forEach(s => {
+                        const wrapper = document.createElement('div');
+                        wrapper.className = 'form-check';
+
+                        const input = document.createElement('input');
+                        input.type = 'checkbox';
+                        input.className = 'form-check-input';
+                        input.name = 'SelectedServiceIds';
+                        input.value = s.id;
+                        input.id = `svc_${s.id}`;
+                        if (preserveInitial && initialSelectedIds.has(s.id)) {
+                            input.checked = true;
+                        }
+
+                        const label = document.createElement('label');
+                        label.className = 'form-check-label';
+                        label.htmlFor = input.id;
+                        label.textContent = `${s.name} (${s.durationMinutes} dk - ${Number(s.price).toFixed(2)} ₺)`;
+
+                        wrapper.appendChild(input);
+                        wrapper.appendChild(label);
+                        container.appendChild(wrapper);
+                    });
+                } catch {
+                    container.textContent = '';
+                    const err = document.createElement('span');
+                    err.className = 'text-danger small';
+                    err.textContent = 'Hizmetler yüklenirken bir hata oluştu.';
+                    container.appendChild(err);
+                }
+            }
+
+            clinicSelect.addEventListener('change', () => {
+                loadServices(clinicSelect.value, clinicSelect.value === initialClinicId);
+            });
+
+            if (clinicSelect.value) {
+                loadServices(clinicSelect.value, true);
+            }
+        })();
+    </script>
+}

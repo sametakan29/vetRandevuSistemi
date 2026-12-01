@@ -20,9 +20,13 @@ public class ClinicService(AppDbContext db) : IClinicService
             .ToListAsync(ct);
     }
 
-    public async Task<ClinicDto?> GetByIdAsync(int id, CancellationToken ct = default)
+    public async Task<ClinicDto?> GetByIdAsync(int id, bool onlyActive = false, CancellationToken ct = default)
     {
-        var clinic = await db.Clinics.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
+        var query = db.Clinics.AsNoTracking();
+        if (onlyActive)
+            query = query.Where(c => c.IsActive);
+
+        var clinic = await query.FirstOrDefaultAsync(c => c.Id == id, ct);
         return clinic is null ? null : ToDto(clinic);
     }
 
@@ -73,7 +77,7 @@ public class ClinicService(AppDbContext db) : IClinicService
         if (clinic is null)
             return (false, "Klinik bulunamadı.");
 
-        db.Clinics.Remove(clinic);
+        clinic.IsActive = false;
         await db.SaveChangesAsync(ct);
         return (true, null);
     }
