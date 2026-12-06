@@ -1,0 +1,87 @@
+@model PetFormViewModel
+@{
+    ViewData["Title"] = "Evcil Hayvan Düzenle";
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3 text-success">Evcil Hayvan Düzenle</h2>
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Species" class="form-label"></label>
+                            <input asp-for="Species" class="form-control" />
+                            <span asp-validation-for="Species" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Breed" class="form-label"></label>
+                            <input asp-for="Breed" class="form-control" />
+                            <span asp-validation-for="Breed" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="BirthDate" class="form-label"></label>
+                            <input asp-for="BirthDate" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                            <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="WeightKg" class="form-label"></label>
+                            <input asp-for="WeightKg" type="number" step="0.01" min="0.01" max="500" class="form-control" />
+                            <span asp-validation-for="WeightKg" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ExistingPhotoPath))
+                    {
+                        <div class="mb-3">
+                            <label class="form-label d-block">Mevcut Fotoğraf</label>
+                            <img src="@Model.ExistingPhotoPath" alt="@Model.Name" class="rounded border mb-2" style="max-height: 140px;" />
+                            <div class="form-check">
+                                <input asp-for="RemovePhoto" class="form-check-input" />
+                                <label asp-for="RemovePhoto" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="PhotoFile" class="form-label"></label>
+                        <input asp-for="PhotoFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                        <div class="form-text">Yeni fotoğraf seçerseniz mevcut fotoğraf değiştirilir (JPG, PNG, WEBP, maks. 2 MB).</div>
+                        <span asp-validation-for="PhotoFile" class="text-danger small"></span>
+                    </div>
+
+                    @if (isAdmin)
+                    {
+                        <div class="form-check mb-3">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label"></label>
+                        </div>
+                    }
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">Güncelle</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -104,6 +104,13 @@ public static class DbInitializer
             defaultDays: [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Friday],
             startTime: new TimeOnly(9, 0),
             endTime: new TimeOnly(17, 30));
+
+        var uye1 = await EnsureUserAsync(userManager, "uye1@pativet.com", "sau", "Ahmet Yılmaz", RoleNames.Member);
+        var uye2 = await EnsureUserAsync(userManager, "uye2@pativet.com", "sau", "Elif Kaya", RoleNames.Member);
+
+        await EnsurePetAsync(db, uye1.Id, "Pamuk", "Kedi", "Van Kedisi", new DateOnly(2023, 5, 14), 4.20m);
+        await EnsurePetAsync(db, uye1.Id, "Karabaş", "Köpek", "Golden Retriever", new DateOnly(2021, 9, 3), 28.50m);
+        await EnsurePetAsync(db, uye2.Id, "Boncuk", "Kuş", "Muhabbet Kuşu", new DateOnly(2024, 3, 20), 0.04m);
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(
@@ -253,5 +260,31 @@ public static class DbInitializer
             db.Veterinarians.Add(vet);
             await db.SaveChangesAsync();
         }
+    }
+
+    private static async Task EnsurePetAsync(
+        AppDbContext db,
+        string ownerId,
+        string name,
+        string species,
+        string breed,
+        DateOnly birthDate,
+        decimal weightKg)
+    {
+        var exists = await db.Pets.AnyAsync(p => p.OwnerId == ownerId && p.Name == name);
+        if (exists)
+            return;
+
+        db.Pets.Add(new Pet
+        {
+            OwnerId = ownerId,
+            Name = name,
+            Species = species,
+            Breed = breed,
+            BirthDate = birthDate,
+            WeightKg = weightKg,
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
     }
 }

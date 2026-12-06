@@ -54,6 +54,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<IClinicService, ClinicService>();
 builder.Services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
 builder.Services.AddScoped<IVeterinarianService, VetRandevuSistemi.Services.Implementations.VeterinarianService>();
+builder.Services.AddScoped<IPetService, PetService>();
 
 builder.Services.AddControllersWithViews();
 
@@ -81,6 +82,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseStaticFiles();
 app.MapStaticAssets();
 
 app.MapControllerRoute(

@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Veterinarian> Veterinarians => Set<Veterinarian>();
     public DbSet<VeterinarianService> VeterinarianServices => Set<VeterinarianService>();
     public DbSet<VetAvailability> VetAvailabilities => Set<VetAvailability>();
+    public DbSet<Pet> Pets => Set<Pet>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -74,6 +75,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(a => new { a.VeterinarianId, a.DayOfWeek, a.StartTime });
+        });
+
+        builder.Entity<Pet>(entity =>
+        {
+            entity.Property(p => p.WeightKg).HasPrecision(6, 2);
+
+            entity.ToTable(t =>
+                t.HasCheckConstraint("CK_Pets_WeightKg", "\"WeightKg\" > 0"));
+
+            entity.HasOne(p => p.Owner)
+                .WithMany()
+                .HasForeignKey(p => p.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(p => new { p.OwnerId, p.Name });
         });
     }
 }
