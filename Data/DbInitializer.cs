@@ -108,9 +108,16 @@ public static class DbInitializer
         var uye1 = await EnsureUserAsync(userManager, "uye1@pativet.com", "sau", "Ahmet Yılmaz", RoleNames.Member);
         var uye2 = await EnsureUserAsync(userManager, "uye2@pativet.com", "sau", "Elif Kaya", RoleNames.Member);
 
-        await EnsurePetAsync(db, uye1.Id, "Pamuk", "Kedi", "Van Kedisi", new DateOnly(2023, 5, 14), 4.20m);
-        await EnsurePetAsync(db, uye1.Id, "Karabaş", "Köpek", "Golden Retriever", new DateOnly(2021, 9, 3), 28.50m);
-        await EnsurePetAsync(db, uye2.Id, "Boncuk", "Kuş", "Muhabbet Kuşu", new DateOnly(2024, 3, 20), 0.04m);
+        var pamuk = await EnsurePetAsync(db, uye1.Id, "Pamuk", "Kedi", "Van Kedisi", new DateOnly(2023, 5, 14), 4.20m);
+        var karabas = await EnsurePetAsync(db, uye1.Id, "Karabaş", "Köpek", "Golden Retriever", new DateOnly(2021, 9, 3), 28.50m);
+        var boncuk = await EnsurePetAsync(db, uye2.Id, "Boncuk", "Kuş", "Muhabbet Kuşu", new DateOnly(2024, 3, 20), 0.04m);
+
+        await EnsureVaccinationAsync(db, pamuk.Id, "Karma Aşı (FVRCP)", new DateOnly(2026, 2, 15), new DateOnly(2027, 2, 15), "Yıllık tekrar dozu sorunsuz uygulandı.");
+        await EnsureVaccinationAsync(db, pamuk.Id, "Kuduz Aşısı", new DateOnly(2026, 5, 10), new DateOnly(2027, 5, 10), "Yan etki gözlenmedi.");
+        await EnsureVaccinationAsync(db, pamuk.Id, "İç-Dış Parazit", new DateOnly(2026, 10, 1), new DateOnly(2027, 1, 1), "3 aylık rutin uygulama.");
+        await EnsureVaccinationAsync(db, karabas.Id, "Kuduz Aşısı", new DateOnly(2026, 3, 20), new DateOnly(2027, 3, 20), "Yıllık zorunlu doz.");
+        await EnsureVaccinationAsync(db, karabas.Id, "Karma Aşı (DHPPi)", new DateOnly(2026, 8, 12), new DateOnly(2027, 8, 12), "Genel durumu iyi.");
+        await EnsureVaccinationAsync(db, boncuk.Id, "Genel Parazit Koruma", new DateOnly(2026, 9, 5), new DateOnly(2027, 3, 5), "Kafes hijyeni önerildi.");
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(
@@ -262,7 +269,7 @@ public static class DbInitializer
         }
     }
 
-    private static async Task EnsurePetAsync(
+    private static async Task<Pet> EnsurePetAsync(
         AppDbContext db,
         string ownerId,
         string name,
@@ -271,11 +278,11 @@ public static class DbInitializer
         DateOnly birthDate,
         decimal weightKg)
     {
-        var exists = await db.Pets.AnyAsync(p => p.OwnerId == ownerId && p.Name == name);
-        if (exists)
-            return;
+        var existing = await db.Pets.FirstOrDefaultAsync(p => p.OwnerId == ownerId && p.Name == name);
+        if (existing is not null)
+            return existing;
 
-        db.Pets.Add(new Pet
+        var pet = new Pet
         {
             OwnerId = ownerId,
             Name = name,
@@ -283,6 +290,36 @@ public static class DbInitializer
             Breed = breed,
             BirthDate = birthDate,
             WeightKg = weightKg,
+            IsActive = true
+        };
+        db.Pets.Add(pet);
+        await db.SaveChangesAsync();
+        return pet;
+    }
+
+    private static async Task EnsureVaccinationAsync(
+        AppDbContext db,
+        int petId,
+        string vaccineName,
+        DateOnly administeredDate,
+        DateOnly? nextDueDate,
+        string? notes)
+    {
+        var exists = await db.VaccinationRecords.AnyAsync(v =>
+            v.PetId == petId &&
+            v.VaccineName == vaccineName &&
+            v.AdministeredDate == administeredDate);
+
+        if (exists)
+            return;
+
+        db.VaccinationRecords.Add(new VaccinationRecord
+        {
+            PetId = petId,
+            VaccineName = vaccineName,
+            AdministeredDate = administeredDate,
+            NextDueDate = nextDueDate,
+            Notes = notes,
             IsActive = true
         });
         await db.SaveChangesAsync();

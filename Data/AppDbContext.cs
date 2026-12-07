@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<VeterinarianService> VeterinarianServices => Set<VeterinarianService>();
     public DbSet<VetAvailability> VetAvailabilities => Set<VetAvailability>();
     public DbSet<Pet> Pets => Set<Pet>();
+    public DbSet<VaccinationRecord> VaccinationRecords => Set<VaccinationRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -90,6 +91,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(p => new { p.OwnerId, p.Name });
+        });
+
+        builder.Entity<VaccinationRecord>(entity =>
+        {
+            entity.ToTable(t =>
+                t.HasCheckConstraint(
+                    "CK_VaccinationRecords_NextDueDate",
+                    "\"NextDueDate\" IS NULL OR \"NextDueDate\" > \"AdministeredDate\""));
+
+            entity.HasOne(v => v.Pet)
+                .WithMany(p => p.Vaccinations)
+                .HasForeignKey(v => v.PetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(v => new { v.PetId, v.AdministeredDate });
         });
     }
 }

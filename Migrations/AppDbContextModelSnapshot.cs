@@ -364,6 +364,48 @@ namespace VetRandevuSistemi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.VaccinationRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("AdministeredDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("NextDueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("VaccineName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PetId", "AdministeredDate");
+
+                    b.ToTable("VaccinationRecords", t =>
+                        {
+                            t.HasCheckConstraint("CK_VaccinationRecords_NextDueDate", "\"NextDueDate\" IS NULL OR \"NextDueDate\" > \"AdministeredDate\"");
+                        });
+                });
+
             modelBuilder.Entity("VetRandevuSistemi.Models.Entities.VetAvailability", b =>
                 {
                     b.Property<int>("Id")
@@ -524,6 +566,17 @@ namespace VetRandevuSistemi.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.VaccinationRecord", b =>
+                {
+                    b.HasOne("VetRandevuSistemi.Models.Entities.Pet", "Pet")
+                        .WithMany("Vaccinations")
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pet");
+                });
+
             modelBuilder.Entity("VetRandevuSistemi.Models.Entities.VetAvailability", b =>
                 {
                     b.HasOne("VetRandevuSistemi.Models.Entities.Veterinarian", "Veterinarian")
@@ -583,6 +636,11 @@ namespace VetRandevuSistemi.Migrations
             modelBuilder.Entity("VetRandevuSistemi.Models.Entities.ClinicServiceItem", b =>
                 {
                     b.Navigation("VeterinarianServices");
+                });
+
+            modelBuilder.Entity("VetRandevuSistemi.Models.Entities.Pet", b =>
+                {
+                    b.Navigation("Vaccinations");
                 });
 
             modelBuilder.Entity("VetRandevuSistemi.Models.Entities.Veterinarian", b =>

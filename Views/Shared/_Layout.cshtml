@@ -41,6 +41,9 @@
                                     @(User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Vet) ? "Hastalar" : "Evcil Hayvanlarım")
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Vaccinations" asp-action="Index">Aşı Kayıtları</a>
+                            </li>
                         }
                         @if (User.IsInRole(RoleNames.Vet))
                         {

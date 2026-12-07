@@ -1,0 +1,134 @@
+@model VaccinationListViewModel
+@{
+    ViewData["Title"] = "Aşı Kayıtları";
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    var isVet = User.IsInRole(RoleNames.Vet);
+    var isStaff = isAdmin || isVet;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@(isStaff ? "Aşı Kayıtları" : "Evcil Hayvanlarımın Aşı Takvimi")</h1>
+    @if (isStaff)
+    {
+        <a asp-action="Create" asp-route-petId="@Model.SelectedPetId" class="btn btn-success">+ Yeni Aşı Kaydı Ekle</a>
+    }
+</div>
+
+<form method="get" class="row g-2 align-items-end bg-white p-3 rounded shadow-sm mb-3">
+    <div class="col-md-5">
+        <label class="form-label small text-muted mb-1" for="petId">Evcil Hayvana Göre Filtrele</label>
+        <select id="petId" name="petId" class="form-select" asp-items="Model.Pets">
+            <option value="">Tüm Hayvanlar</option>
+        </select>
+    </div>
+    <div class="col-auto d-flex align-items-center pb-1">
+        <div class="form-check">
+            <input id="onlyUpcoming" name="onlyUpcoming" value="true" type="checkbox" class="form-check-input" @(Model.OnlyUpcoming ? "checked" : null) />
+            <label for="onlyUpcoming" class="form-check-label">Yalnızca yaklaşan aşılar</label>
+        </div>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-success">Filtrele</button>
+        @if (Model.SelectedPetId.HasValue || Model.OnlyUpcoming)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Temizle</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Records.Any())
+{
+    <div class="alert alert-info">Kriterlere uygun aşı kaydı bulunamadı.</div>
+}
+else
+{
+    <div class="table-responsive bg-white rounded shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Evcil Hayvan</th>
+                    @if (isStaff)
+                    {
+                        <th>Sahibi</th>
+                    }
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Sonraki Doz</th>
+                    <th>Notlar</th>
+                    @if (isStaff)
+                    {
+                        @if (isAdmin)
+                        {
+                            <th>Durum</th>
+                        }
+                        <th class="text-end">İşlemler</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Records)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Pets" asp-action="Details" asp-route-id="@item.PetId" class="fw-semibold text-decoration-none text-success">
+                                @item.PetName
+                            </a>
+                            <div class="small text-muted">@item.PetSpecies</div>
+                        </td>
+                        @if (isStaff)
+                        {
+                            <td class="small text-muted">@item.OwnerFullName</td>
+                        }
+                        <td class="fw-semibold">@item.VaccineName</td>
+                        <td>@item.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @if (item.NextDueDate.HasValue)
+                            {
+                                <span>@item.NextDueDate.Value.ToString("dd.MM.yyyy")</span>
+                                if (item.IsUpcoming)
+                                {
+                                    <span class="badge bg-info text-dark ms-1">Yaklaşan</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-muted border ms-1">Geçti</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted small">-</span>
+                            }
+                        </td>
+                        <td class="small text-muted">@(string.IsNullOrWhiteSpace(item.Notes) ? "-" : item.Notes)</td>
+                        @if (isStaff)
+                        {
+                            @if (isAdmin)
+                            {
+                                <td>
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success">Aktif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Pasif</span>
+                                    }
+                                </td>
+                            }
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                @if (item.IsActive)
+                                {
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu aşı kaydını pasife almak istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Pasife Al</button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
