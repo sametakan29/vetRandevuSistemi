@@ -65,6 +65,88 @@ public class VaccinationService(AppDbContext db) : IVaccinationService
         return (OperationStatus.Ok, ToDto(record, today));
     }
 
+    public async Task<(OperationStatus Status, PetVaccinationScheduleDto? Data)> GetScheduleForPetAsync(
+        int petId,
+        string? actingOwnerUserId = null,
+        bool onlyActive = true,
+        CancellationToken ct = default)
+    {
+        var pet = await db.Pets
+            .AsNoTracking()
+            .Include(p => p.Owner)
+            .FirstOrDefaultAsync(p => p.Id == petId, ct);
+
+        if (pet is null || (onlyActive && !pet.IsActive))
+            return (OperationStatus.NotFound, null);
+
+        if (actingOwnerUserId is not null && pet.OwnerId != actingOwnerUserId)
+            return (OperationStatus.Forbidden, null);
+
+        var schedule = await BuildScheduleDtoAsync(pet, onlyActive, ct);
+        return (OperationStatus.Ok, schedule);
+    }
+
+    public async Task<PetVaccinationScheduleDto?> GetScheduleByPetNameAsync(
+        string ownerUserId,
+        string petName,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(petName))
+            return null;
+
+        var trimmed = petName.Trim();
+        var pet = await db.Pets
+            .AsNoTracking()
+            .Include(p => p.Owner)
+            .FirstOrDefaultAsync(
+                p => p.OwnerId == ownerUserId && p.IsActive && EF.Functions.ILike(p.Name, trimmed),
+                ct);
+
+        if (pet is null)
+            return null;
+
+        return await BuildScheduleDtoAsync(pet, onlyActive: true, ct);
+    }
+
+    private async Task<PetVaccinationScheduleDto> BuildScheduleDtoAsync(
+        Pet pet,
+        bool onlyActive,
+        CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var query = db.VaccinationRecords
+            .AsNoTracking()
+            .Where(v => v.PetId == pet.Id);
+
+        if (onlyActive)
+            query = query.Where(v => v.IsActive);
+
+        var records = await query
+            .OrderByDescending(v => v.AdministeredDate)
+            .ThenBy(v => v.VaccineName)
+            .ToListAsync(ct);
+
+        foreach (var r in records)
+            r.Pet = pet;
+
+        var history = records.Select(v => ToDto(v, today)).ToList();
+        var upcoming = history
+            .Where(v => v.IsUpcoming && v.NextDueDate.HasValue)
+            .OrderBy(v => v.NextDueDate)
+            .ThenBy(v => v.VaccineName)
+            .ToList();
+
+        return new PetVaccinationScheduleDto(
+            pet.Id,
+            pet.Name,
+            pet.Species,
+            pet.Breed,
+            upcoming.FirstOrDefault(),
+            upcoming,
+            history);
+    }
+
     public async Task<(bool Success, string? Error, VaccinationRecordDto? Data)> CreateAsync(
         CreateVaccinationRecordDto dto,
         CancellationToken ct = default)

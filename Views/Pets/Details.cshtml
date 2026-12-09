@@ -1,55 +1,62 @@
-@model PetDto
+@model PetDetailsViewModel
 @{
-    ViewData["Title"] = Model.Name + " - Evcil Hayvan Detayı";
+    var pet = Model.Pet;
+    var schedule = Model.VaccinationSchedule;
+    ViewData["Title"] = pet.Name + " - Evcil Hayvan Detayı";
     var isAdmin = User.IsInRole(RoleNames.Admin);
     var isVet = User.IsInRole(RoleNames.Vet);
+    var isStaff = isAdmin || isVet;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0 text-success">@Model.Name</h1>
-    <div class="d-flex gap-2">
+    <h1 class="h3 mb-0 text-success">@pet.Name</h1>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (isStaff && pet.IsActive)
+        {
+            <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-success">+ Aşı Kaydı Ekle</a>
+        }
         @if (!isVet)
         {
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+            <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Düzenle</a>
         }
         <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
     </div>
 </div>
 
-<div class="card shadow-sm border-0">
+<div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-4">
         <div class="row g-4 align-items-center">
-            @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+            @if (!string.IsNullOrWhiteSpace(pet.PhotoPath))
             {
                 <div class="col-md-4">
-                    <img src="@Model.PhotoPath" alt="@Model.Name" class="img-fluid rounded shadow-sm w-100 object-fit-cover" style="max-height: 280px;" />
+                    <img src="@pet.PhotoPath" alt="@pet.Name" class="img-fluid rounded shadow-sm w-100 object-fit-cover" style="max-height: 280px;" />
                 </div>
             }
-            <div class="@(string.IsNullOrWhiteSpace(Model.PhotoPath) ? "col-12" : "col-md-8")">
+            <div class="@(string.IsNullOrWhiteSpace(pet.PhotoPath) ? "col-12" : "col-md-8")">
                 <dl class="row mb-0">
                     <dt class="col-sm-4 text-muted">Adı</dt>
-                    <dd class="col-sm-8 fw-semibold">@Model.Name</dd>
+                    <dd class="col-sm-8 fw-semibold">@pet.Name</dd>
 
                     <dt class="col-sm-4 text-muted">Tür / Irk</dt>
-                    <dd class="col-sm-8">@Model.Species / @Model.Breed</dd>
+                    <dd class="col-sm-8">@pet.Species / @pet.Breed</dd>
 
                     <dt class="col-sm-4 text-muted">Doğum Tarihi</dt>
-                    <dd class="col-sm-8">@Model.BirthDate.ToString("dd.MM.yyyy")</dd>
+                    <dd class="col-sm-8">@pet.BirthDate.ToString("dd.MM.yyyy")</dd>
 
                     <dt class="col-sm-4 text-muted">Kilo</dt>
-                    <dd class="col-sm-8">@Model.WeightKg.ToString("N2") kg</dd>
+                    <dd class="col-sm-8">@pet.WeightKg.ToString("N2") kg</dd>
 
-                    @if (isAdmin || isVet)
+                    @if (isStaff)
                     {
                         <dt class="col-sm-4 text-muted">Hayvan Sahibi</dt>
-                        <dd class="col-sm-8">@Model.OwnerFullName (@Model.OwnerEmail)</dd>
+                        <dd class="col-sm-8">@pet.OwnerFullName (@pet.OwnerEmail)</dd>
                     }
 
                     @if (isAdmin)
                     {
                         <dt class="col-sm-4 text-muted">Durum</dt>
                         <dd class="col-sm-8">
-                            @if (Model.IsActive)
+                            @if (pet.IsActive)
                             {
                                 <span class="badge bg-success">Aktif</span>
                             }
@@ -62,5 +69,74 @@
                 </dl>
             </div>
         </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 mb-0 text-success">Aşı Geçmişi ve Yaklaşan Aşılar</h2>
+            <a asp-controller="Vaccinations" asp-action="Index" asp-route-petId="@pet.Id" class="btn btn-sm btn-outline-success">
+                Tüm Aşı Kayıtları
+            </a>
+        </div>
+
+        @if (schedule?.NextUpcomingVaccination is { } nextVac)
+        {
+            <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong>Bir Sonraki Yaklaşan Aşı:</strong> @nextVac.VaccineName
+                </div>
+                <span class="badge bg-primary fs-6">@nextVac.NextDueDate!.Value.ToString("dd.MM.yyyy")</span>
+            </div>
+        }
+
+        @if (schedule is null || !schedule.History.Any())
+        {
+            <div class="text-muted small">Bu evcil hayvan için henüz aşı kaydı bulunmamaktadır.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Aşı Adı</th>
+                            <th>Yapıldığı Tarih</th>
+                            <th>Bir Sonraki Doz</th>
+                            <th>Notlar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in schedule.History)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.VaccineName</td>
+                                <td>@item.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                                <td>
+                                    @if (item.NextDueDate.HasValue)
+                                    {
+                                        <span>@item.NextDueDate.Value.ToString("dd.MM.yyyy")</span>
+                                        if (item.IsUpcoming)
+                                        {
+                                            <span class="badge bg-info text-dark ms-1">Yaklaşan</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-muted border ms-1">Geçti</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                </td>
+                                <td class="small text-muted">@(string.IsNullOrWhiteSpace(item.Notes) ? "-" : item.Notes)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     </div>
 </div>

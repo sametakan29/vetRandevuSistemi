@@ -10,6 +10,12 @@ public class PetListViewModel
     public IReadOnlyList<PetDto> Pets { get; set; } = [];
 }
 
+public class PetDetailsViewModel
+{
+    public PetDto Pet { get; set; } = null!;
+    public PetVaccinationScheduleDto? VaccinationSchedule { get; set; }
+}
+
 public class PetFormViewModel
 {
     public int Id { get; set; }

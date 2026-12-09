@@ -20,6 +20,17 @@ public interface IVaccinationService
         bool onlyActive = false,
         CancellationToken ct = default);
 
+    Task<(OperationStatus Status, PetVaccinationScheduleDto? Data)> GetScheduleForPetAsync(
+        int petId,
+        string? actingOwnerUserId = null,
+        bool onlyActive = true,
+        CancellationToken ct = default);
+
+    Task<PetVaccinationScheduleDto?> GetScheduleByPetNameAsync(
+        string ownerUserId,
+        string petName,
+        CancellationToken ct = default);
+
     Task<(bool Success, string? Error, VaccinationRecordDto? Data)> CreateAsync(
         CreateVaccinationRecordDto dto,
         CancellationToken ct = default);

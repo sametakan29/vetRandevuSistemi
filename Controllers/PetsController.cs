@@ -11,6 +11,7 @@ namespace VetRandevuSistemi.Controllers;
 [Authorize]
 public class PetsController(
     IPetService petService,
+    IVaccinationService vaccinationService,
     IWebHostEnvironment env) : Controller
 {
     private static readonly string[] AllowedPhotoExtensions = [".jpg", ".jpeg", ".png", ".webp"];
@@ -41,19 +42,30 @@ public class PetsController(
         var isAdmin = User.IsInRole(RoleNames.Admin);
         var isVet = User.IsInRole(RoleNames.Vet);
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var actingOwner = (isAdmin || isVet) ? null : currentUserId;
 
         var (status, pet) = await petService.GetByIdAsync(
             id,
-            actingOwnerUserId: (isAdmin || isVet) ? null : currentUserId,
+            actingOwnerUserId: actingOwner,
             onlyActive: !isAdmin,
             ct);
 
-        return status switch
+        if (status == OperationStatus.Forbidden)
+            return Forbid();
+        if (status == OperationStatus.NotFound || pet is null)
+            return NotFound();
+
+        var (_, schedule) = await vaccinationService.GetScheduleForPetAsync(
+            id,
+            actingOwnerUserId: actingOwner,
+            onlyActive: !isAdmin,
+            ct);
+
+        return View(new PetDetailsViewModel
         {
-            OperationStatus.Forbidden => Forbid(),
-            OperationStatus.NotFound => NotFound(),
-            _ => View(pet!)
-        };
+            Pet = pet,
+            VaccinationSchedule = schedule
+        });
     }
 
     [HttpGet]
