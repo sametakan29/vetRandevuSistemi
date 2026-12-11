@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<VetAvailability> VetAvailabilities => Set<VetAvailability>();
     public DbSet<Pet> Pets => Set<Pet>();
     public DbSet<VaccinationRecord> VaccinationRecords => Set<VaccinationRecord>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -106,6 +107,40 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(v => new { v.PetId, v.AdministeredDate });
+        });
+
+        builder.Entity<Appointment>(entity =>
+        {
+            entity.Property(a => a.Price).HasPrecision(18, 2);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Appointments_TimeOrder", "\"EndTime\" > \"StartTime\"");
+                t.HasCheckConstraint("CK_Appointments_DurationMinutes", "\"DurationMinutes\" >= 5");
+            });
+
+            entity.HasOne(a => a.Clinic)
+                .WithMany()
+                .HasForeignKey(a => a.ClinicId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(a => a.Pet)
+                .WithMany()
+                .HasForeignKey(a => a.PetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(a => a.Veterinarian)
+                .WithMany()
+                .HasForeignKey(a => a.VeterinarianId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(a => a.ClinicServiceItem)
+                .WithMany()
+                .HasForeignKey(a => a.ClinicServiceItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(a => new { a.VeterinarianId, a.AppointmentDate, a.StartTime });
+            entity.HasIndex(a => new { a.PetId, a.AppointmentDate });
         });
     }
 }

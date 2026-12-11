@@ -63,7 +63,7 @@ public static class DbInitializer
         var aAsi = await EnsureServiceAsync(db, adapazariClinic.Id, "Aşı ve Koruyucu Hekimlik", "Tür bazlı rutin aşılama ve koruyucu bakım.", 20, 500m);
         var aDerm = await EnsureServiceAsync(db, adapazariClinic.Id, "Dermatoloji Muayenesi", "Deri, tüy ve alerji kaynaklı rahatsızlıkların tanı ve tedavisi.", 30, 850m);
 
-        await EnsureVeterinarianAsync(
+        var vet1 = await EnsureVeterinarianAsync(
             db,
             userManager,
             email: "vet1@pativet.com",
@@ -77,7 +77,7 @@ public static class DbInitializer
             startTime: new TimeOnly(9, 0),
             endTime: new TimeOnly(17, 0));
 
-        await EnsureVeterinarianAsync(
+        var vet2 = await EnsureVeterinarianAsync(
             db,
             userManager,
             email: "vet2@pativet.com",
@@ -91,7 +91,7 @@ public static class DbInitializer
             startTime: new TimeOnly(10, 0),
             endTime: new TimeOnly(18, 30));
 
-        await EnsureVeterinarianAsync(
+        var vet3 = await EnsureVeterinarianAsync(
             db,
             userManager,
             email: "vet3@pativet.com",
@@ -118,6 +118,42 @@ public static class DbInitializer
         await EnsureVaccinationAsync(db, karabas.Id, "Kuduz Aşısı", new DateOnly(2026, 3, 20), new DateOnly(2027, 3, 20), "Yıllık zorunlu doz.");
         await EnsureVaccinationAsync(db, karabas.Id, "Karma Aşı (DHPPi)", new DateOnly(2026, 8, 12), new DateOnly(2027, 8, 12), "Genel durumu iyi.");
         await EnsureVaccinationAsync(db, boncuk.Id, "Genel Parazit Koruma", new DateOnly(2026, 9, 5), new DateOnly(2027, 3, 5), "Kafes hijyeni önerildi.");
+
+        await EnsureAppointmentAsync(
+            db,
+            clinicId: merkezClinic.Id,
+            petId: pamuk.Id,
+            veterinarianId: vet1.Id,
+            service: mMuayene,
+            date: new DateOnly(2026, 12, 7),
+            startTime: new TimeOnly(10, 0),
+            status: AppointmentStatus.Completed,
+            ownerNotes: "Yıllık rutin kontrol randevusu.",
+            examinationNotes: "Genel sağlık durumu çok iyi, ateş ve nabız normal. Yıllık parazit takibi önerildi.");
+
+        await EnsureAppointmentAsync(
+            db,
+            clinicId: merkezClinic.Id,
+            petId: karabas.Id,
+            veterinarianId: vet2.Id,
+            service: mAsi,
+            date: new DateOnly(2026, 12, 16),
+            startTime: new TimeOnly(11, 0),
+            status: AppointmentStatus.Approved,
+            ownerNotes: "Rutin aşı takibi için geliyoruz.",
+            examinationNotes: null);
+
+        await EnsureAppointmentAsync(
+            db,
+            clinicId: adapazariClinic.Id,
+            petId: boncuk.Id,
+            veterinarianId: vet3.Id,
+            service: aMuayene,
+            date: new DateOnly(2026, 12, 17),
+            startTime: new TimeOnly(14, 0),
+            status: AppointmentStatus.Pending,
+            ownerNotes: "Tüy dökülmesi kontrolü.",
+            examinationNotes: null);
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(
@@ -213,7 +249,7 @@ public static class DbInitializer
         return service;
     }
 
-    private static async Task EnsureVeterinarianAsync(
+    private static async Task<Veterinarian> EnsureVeterinarianAsync(
         AppDbContext db,
         UserManager<ApplicationUser> userManager,
         string email,
@@ -267,6 +303,8 @@ public static class DbInitializer
             db.Veterinarians.Add(vet);
             await db.SaveChangesAsync();
         }
+
+        return vet;
     }
 
     private static async Task<Pet> EnsurePetAsync(
@@ -321,6 +359,45 @@ public static class DbInitializer
             NextDueDate = nextDueDate,
             Notes = notes,
             IsActive = true
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task EnsureAppointmentAsync(
+        AppDbContext db,
+        int clinicId,
+        int petId,
+        int veterinarianId,
+        ClinicServiceItem service,
+        DateOnly date,
+        TimeOnly startTime,
+        AppointmentStatus status,
+        string? ownerNotes,
+        string? examinationNotes)
+    {
+        var exists = await db.Appointments.AnyAsync(a =>
+            a.PetId == petId &&
+            a.VeterinarianId == veterinarianId &&
+            a.AppointmentDate == date &&
+            a.StartTime == startTime);
+
+        if (exists)
+            return;
+
+        db.Appointments.Add(new Appointment
+        {
+            ClinicId = clinicId,
+            PetId = petId,
+            VeterinarianId = veterinarianId,
+            ClinicServiceItemId = service.Id,
+            AppointmentDate = date,
+            StartTime = startTime,
+            EndTime = startTime.AddMinutes(service.DurationMinutes),
+            DurationMinutes = service.DurationMinutes,
+            Price = service.Price,
+            Status = status,
+            OwnerNotes = ownerNotes,
+            ExaminationNotes = examinationNotes
         });
         await db.SaveChangesAsync();
     }
