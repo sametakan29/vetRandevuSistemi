@@ -1,0 +1,90 @@
+@model AppointmentDto
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    var isVet = User.IsInRole(RoleNames.Vet);
+    var canCancel = (isAdmin || User.IsInRole(RoleNames.Member)) &&
+                    (Model.Status == AppointmentStatus.Pending || Model.Status == AppointmentStatus.Approved);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1 text-success">Randevu Detayı #@Model.Id</h1>
+        <span class="badge @AppointmentStatusHelper.ToBadgeClass(Model.Status) fs-6">@Model.StatusText</span>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Randevulara Dön</a>
+</div>
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-4">
+        <dl class="row mb-0">
+            <dt class="col-sm-3 text-muted">Klinik</dt>
+            <dd class="col-sm-9 fw-semibold">@Model.ClinicName</dd>
+
+            <dt class="col-sm-3 text-muted">Evcil Hayvan</dt>
+            <dd class="col-sm-9">
+                <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="fw-semibold text-decoration-none text-success">
+                    @Model.PetName
+                </a>
+                <span class="text-muted">(@Model.PetSpecies)</span>
+            </dd>
+
+            @if (isAdmin || isVet)
+            {
+                <dt class="col-sm-3 text-muted">Hayvan Sahibi</dt>
+                <dd class="col-sm-9">@Model.OwnerFullName (@Model.OwnerEmail)</dd>
+            }
+
+            <dt class="col-sm-3 text-muted">Hizmet</dt>
+            <dd class="col-sm-9">@Model.ServiceName (@Model.DurationMinutes dk)</dd>
+
+            <dt class="col-sm-3 text-muted">Ücret</dt>
+            <dd class="col-sm-9 fw-semibold">@Model.Price.ToString("N2") ₺</dd>
+
+            <dt class="col-sm-3 text-muted">Veteriner Hekim</dt>
+            <dd class="col-sm-9">@Model.VeterinarianName</dd>
+
+            <dt class="col-sm-3 text-muted">Tarih / Saat</dt>
+            <dd class="col-sm-9 fw-semibold">@Model.AppointmentDate.ToString("dd.MM.yyyy") &middot; @Model.StartTime - @Model.EndTime</dd>
+
+            @if (!string.IsNullOrWhiteSpace(Model.OwnerNotes))
+            {
+                <dt class="col-sm-3 text-muted">Sahip Notu</dt>
+                <dd class="col-sm-9">@Model.OwnerNotes</dd>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.DecisionReason))
+            {
+                <dt class="col-sm-3 text-muted">Karar / İptal Nedeni</dt>
+                <dd class="col-sm-9 text-danger">@Model.DecisionReason</dd>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.ExaminationNotes))
+            {
+                <dt class="col-sm-3 text-muted">Muayene Notu</dt>
+                <dd class="col-sm-9">
+                    <div class="p-3 bg-light rounded border">@Model.ExaminationNotes</div>
+                </dd>
+            }
+        </dl>
+    </div>
+</div>
+
+@if (canCancel)
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h2 class="h6 text-danger mb-3">Randevuyu İptal Et</h2>
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end"
+                  onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                <div class="col-md-8">
+                    <label class="form-label small text-muted mb-1" for="reason">İptal Nedeni (İsteğe Bağlı)</label>
+                    <input id="reason" name="reason" maxlength="500" class="form-control" placeholder="Örn: Program değişikliği" />
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-outline-danger">Randevuyu İptal Et</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

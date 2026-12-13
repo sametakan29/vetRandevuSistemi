@@ -11,9 +11,13 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0 text-success">@pet.Name</h1>
     <div class="d-flex gap-2 flex-wrap">
+        @if (!isVet && pet.IsActive)
+        {
+            <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-success">+ Randevu Al</a>
+        }
         @if (isStaff && pet.IsActive)
         {
-            <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-success">+ Aşı Kaydı Ekle</a>
+            <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-outline-success">+ Aşı Kaydı Ekle</a>
         }
         @if (!isVet)
         {
