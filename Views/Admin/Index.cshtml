@@ -1,0 +1,157 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Paneli";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1 text-success">Admin Yönetim Paneli</h1>
+        <div class="text-muted small">Sistem özeti, onay bekleyen randevular ve hizmet bazlı ciro görünümü</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Clinics" asp-action="Create" class="btn btn-sm btn-outline-success">+ Klinik</a>
+        <a asp-controller="Services" asp-action="Create" class="btn btn-sm btn-outline-success">+ Hizmet</a>
+        <a asp-controller="Veterinarians" asp-action="Create" class="btn btn-sm btn-outline-success">+ Veteriner</a>
+        <a asp-controller="Vaccinations" asp-action="Create" class="btn btn-sm btn-outline-success">+ Aşı Kaydı</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Aktif Klinikler / Hizmetler</div>
+                <div class="h4 fw-bold text-success mt-1 mb-0">@Model.ActiveClinicCount <span class="fs-6 text-muted fw-normal">/ @Model.TotalClinicCount klinik</span></div>
+                <div class="small text-secondary mt-1">@Model.ActiveServiceCount aktif hizmet</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Veteriner &amp; Hasta</div>
+                <div class="h4 fw-bold text-success mt-1 mb-0">@Model.ActiveVetCount <span class="fs-6 text-muted fw-normal">hekim</span></div>
+                <div class="small text-secondary mt-1">@Model.ActivePetCount hasta &middot; @Model.UpcomingVaccinationCount yaklaşan aşı</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Randevu Durumu</div>
+                <div class="h4 fw-bold text-warning mt-1 mb-0">@Model.PendingAppointmentCount <span class="fs-6 text-muted fw-normal">bekliyor</span></div>
+                <div class="small text-secondary mt-1">@Model.ApprovedAppointmentCount onaylı &middot; @Model.CompletedAppointmentCount tamamlandı</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Gerçekleşen Ciro</div>
+                <div class="h4 fw-bold text-primary mt-1 mb-0">@Model.TotalRealizedRevenue.ToString("N2") ₺</div>
+                <div class="small text-secondary mt-1">Onaylı dahil: @Model.TotalExpectedRevenue.ToString("N2") ₺</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0 text-success">Onay Bekleyen Randevular</h2>
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-success">Tüm Randevular</a>
+        </div>
+
+        @if (!Model.PendingAppointments.Any())
+        {
+            <div class="alert alert-light border mb-0 text-muted small">Şu anda onay bekleyen randevu bulunmamaktadır.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih / Saat</th>
+                            <th>Evcil Hayvan &amp; Sahip</th>
+                            <th>Klinik &amp; Hizmet</th>
+                            <th>Veteriner</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.PendingAppointments)
+                        {
+                            <tr>
+                                <td class="text-nowrap">
+                                    <div class="fw-semibold">@item.AppointmentDate.ToString("dd.MM.yyyy")</div>
+                                    <div class="small text-muted">@item.StartTime - @item.EndTime</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@item.PetName (@item.PetSpecies)</div>
+                                    <div class="small text-muted">@item.OwnerFullName</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@item.ServiceName</div>
+                                    <div class="small text-muted">@item.ClinicName</div>
+                                </td>
+                                <td>@item.VeterinarianName</td>
+                                <td class="text-end text-nowrap">
+                                    <form asp-controller="Appointments" asp-action="Approve" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <input type="hidden" name="returnUrl" value="@Url.Action("Index", "Admin")" />
+                                        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    </form>
+                                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Detay / Reddet</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h2 class="h5 mb-3 text-success">Hizmet Türüne Göre Randevu &amp; Ciro Özeti</h2>
+        @if (!Model.RevenueReport.Any())
+        {
+            <div class="text-muted small">Henüz raporlanacak randevu kaydı bulunmamaktadır.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Klinik</th>
+                            <th>Hizmet</th>
+                            <th class="text-center">Toplam</th>
+                            <th class="text-center">Bekliyor</th>
+                            <th class="text-center">Onaylı</th>
+                            <th class="text-center">Tamamlanan</th>
+                            <th class="text-end">Gerçekleşen Ciro</th>
+                            <th class="text-end">Beklenen Ciro</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.RevenueReport)
+                        {
+                            <tr>
+                                <td class="small text-muted">@row.ClinicName</td>
+                                <td class="fw-semibold">@row.ServiceName</td>
+                                <td class="text-center">@row.TotalAppointments</td>
+                                <td class="text-center">@row.PendingAppointments</td>
+                                <td class="text-center">@row.ApprovedAppointments</td>
+                                <td class="text-center">@row.CompletedAppointments</td>
+                                <td class="text-end fw-semibold text-success">@row.RealizedRevenue.ToString("N2") ₺</td>
+                                <td class="text-end text-muted">@row.ExpectedRevenue.ToString("N2") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

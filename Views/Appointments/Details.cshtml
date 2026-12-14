@@ -3,8 +3,11 @@
     ViewData["Title"] = $"Randevu #{Model.Id}";
     var isAdmin = User.IsInRole(RoleNames.Admin);
     var isVet = User.IsInRole(RoleNames.Vet);
+    var isStaff = isAdmin || isVet;
     var canCancel = (isAdmin || User.IsInRole(RoleNames.Member)) &&
                     (Model.Status == AppointmentStatus.Pending || Model.Status == AppointmentStatus.Approved);
+    var canDecide = isStaff && Model.Status == AppointmentStatus.Pending;
+    var canComplete = isStaff && (Model.Status == AppointmentStatus.Approved || Model.Status == AppointmentStatus.Completed);
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -29,7 +32,7 @@
                 <span class="text-muted">(@Model.PetSpecies)</span>
             </dd>
 
-            @if (isAdmin || isVet)
+            @if (isStaff)
             {
                 <dt class="col-sm-3 text-muted">Hayvan Sahibi</dt>
                 <dd class="col-sm-9">@Model.OwnerFullName (@Model.OwnerEmail)</dd>
@@ -69,6 +72,55 @@
         </dl>
     </div>
 </div>
+
+@if (canDecide)
+{
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <h2 class="h5 text-success mb-3">Randevu Onay / Red İşlemi</h2>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-auto">
+                    <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-success">Randevuyu Onayla</button>
+                    </form>
+                </div>
+                <div class="col-md">
+                    <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end"
+                          onsubmit="return confirm('Bu randevuyu reddetmek istediğinize emin misiniz?');">
+                        <div class="col">
+                            <label class="form-label small text-muted mb-1" for="rejectReason">Red Nedeni (İsteğe Bağlı)</label>
+                            <input id="rejectReason" name="reason" maxlength="500" class="form-control" placeholder="Örn: Acil operasyon nedeniyle saat uygun değil" />
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-danger">Reddet</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (canComplete)
+{
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <h2 class="h5 text-success mb-3">
+                @(Model.Status == AppointmentStatus.Completed ? "Muayene Notunu Güncelle" : "Muayene Notu Gir ve Randevuyu Tamamla")
+            </h2>
+            <form asp-action="Complete" asp-route-id="@Model.Id" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="examinationNotes">Muayene Notu</label>
+                    <textarea id="examinationNotes" name="examinationNotes" rows="4" maxlength="2000" required class="form-control"
+                              placeholder="Bulgular, uygulanan tedavi, reçete ve öneriler...">@Model.ExaminationNotes</textarea>
+                </div>
+                <button type="submit" class="btn btn-success">
+                    @(Model.Status == AppointmentStatus.Completed ? "Muayene Notunu Güncelle" : "Tamamla ve Kaydet")
+                </button>
+            </form>
+        </div>
+    </div>
+}
 
 @if (canCancel)
 {

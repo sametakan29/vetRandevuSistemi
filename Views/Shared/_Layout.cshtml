@@ -50,6 +50,12 @@
                                 </a>
                             </li>
                         }
+                        @if (User.IsInRole(RoleNames.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-warning" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
+                            </li>
+                        }
                         @if (User.IsInRole(RoleNames.Vet))
                         {
                             <li class="nav-item">
