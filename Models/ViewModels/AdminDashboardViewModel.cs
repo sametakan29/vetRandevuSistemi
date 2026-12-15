@@ -16,6 +16,7 @@ public class AdminDashboardViewModel
     public decimal TotalRealizedRevenue { get; set; }
     public decimal TotalExpectedRevenue { get; set; }
 
+    public IReadOnlyList<ClinicDto> Clinics { get; set; } = [];
     public IReadOnlyList<AppointmentDto> PendingAppointments { get; set; } = [];
     public IReadOnlyList<ServiceRevenueReportItemDto> RevenueReport { get; set; } = [];
 }

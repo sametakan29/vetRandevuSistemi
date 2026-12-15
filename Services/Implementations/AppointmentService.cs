@@ -440,8 +440,6 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     {
         var query = db.Appointments
             .AsNoTracking()
-            .Include(a => a.Clinic)
-            .Include(a => a.ClinicServiceItem)
             .AsQueryable();
 
         if (clinicId.HasValue)
@@ -453,26 +451,44 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         if (toDate.HasValue)
             query = query.Where(a => a.AppointmentDate <= toDate.Value);
 
-        return await query
+        var grouped = await query
             .GroupBy(a => new
             {
                 a.ClinicServiceItemId,
                 ServiceName = a.ClinicServiceItem.Name,
                 ClinicName = a.Clinic.Name
             })
-            .Select(g => new ServiceRevenueReportItemDto(
+            .Select(g => new
+            {
                 g.Key.ClinicServiceItemId,
                 g.Key.ServiceName,
                 g.Key.ClinicName,
-                g.Count(),
-                g.Count(x => x.Status == AppointmentStatus.Pending),
-                g.Count(x => x.Status == AppointmentStatus.Approved),
-                g.Count(x => x.Status == AppointmentStatus.Completed),
-                g.Where(x => x.Status == AppointmentStatus.Completed).Sum(x => x.Price),
-                g.Where(x => x.Status == AppointmentStatus.Approved || x.Status == AppointmentStatus.Completed).Sum(x => x.Price)))
+                TotalAppointments = g.Count(),
+                PendingAppointments = g.Count(x => x.Status == AppointmentStatus.Pending),
+                ApprovedAppointments = g.Count(x => x.Status == AppointmentStatus.Approved),
+                CompletedAppointments = g.Count(x => x.Status == AppointmentStatus.Completed),
+                RealizedRevenue = g.Sum(x => x.Status == AppointmentStatus.Completed ? x.Price : 0m),
+                ExpectedRevenue = g.Sum(x =>
+                    x.Status == AppointmentStatus.Approved || x.Status == AppointmentStatus.Completed
+                        ? x.Price
+                        : 0m)
+            })
+            .ToListAsync(ct);
+
+        return grouped
+            .Select(g => new ServiceRevenueReportItemDto(
+                g.ClinicServiceItemId,
+                g.ServiceName,
+                g.ClinicName,
+                g.TotalAppointments,
+                g.PendingAppointments,
+                g.ApprovedAppointments,
+                g.CompletedAppointments,
+                g.RealizedRevenue,
+                g.ExpectedRevenue))
             .OrderByDescending(r => r.RealizedRevenue)
             .ThenByDescending(r => r.TotalAppointments)
-            .ToListAsync(ct);
+            .ToList();
     }
 
     private IQueryable<Appointment> BaseQuery() =>

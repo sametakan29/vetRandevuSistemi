@@ -46,6 +46,7 @@ public class AdminController(
             CompletedAppointmentCount = allAppointments.Count(a => a.Status == AppointmentStatus.Completed),
             TotalRealizedRevenue = revenueReport.Sum(r => r.RealizedRevenue),
             TotalExpectedRevenue = revenueReport.Sum(r => r.ExpectedRevenue),
+            Clinics = allClinics,
             PendingAppointments = pending,
             RevenueReport = revenueReport
         };

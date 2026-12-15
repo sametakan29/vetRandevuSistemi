@@ -212,7 +212,7 @@
                 setSlotsMessage('Uygun saatler sorgulanıyor...', false);
 
                 try {
-                    let url = `/Appointments/AvailableSlots?serviceId=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(dateVal)}`;
+                    let url = `/api/appointments/available-vets?serviceId=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(dateVal)}`;
                     if (vetId) url += `&veterinarianId=${encodeURIComponent(vetId)}`;
 
                     const res = await fetch(url);

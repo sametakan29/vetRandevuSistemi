@@ -67,3 +67,15 @@ public record ServiceRevenueReportItemDto(
     int CompletedAppointments,
     decimal RealizedRevenue,
     decimal ExpectedRevenue);
+
+public record ServiceRevenueReportDto(
+    int? ClinicId,
+    DateOnly? FromDate,
+    DateOnly? ToDate,
+    int TotalAppointments,
+    int PendingAppointments,
+    int ApprovedAppointments,
+    int CompletedAppointments,
+    decimal TotalRealizedRevenue,
+    decimal TotalExpectedRevenue,
+    IReadOnlyList<ServiceRevenueReportItemDto> Items);
