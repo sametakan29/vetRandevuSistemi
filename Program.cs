@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetRandevuSistemi.Data;
+using VetRandevuSistemi.Mcp;
 using VetRandevuSistemi.Models.Entities;
 using VetRandevuSistemi.Services.Implementations;
 using VetRandevuSistemi.Services.Interfaces;
@@ -51,6 +53,14 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+builder.Services.AddHttpContextAccessor();
+
+builder.Services
+    .AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpApiKeyAuthenticationHandler>(
+        McpApiKeyAuthenticationHandler.SchemeName,
+        _ => { });
+
 builder.Services.AddScoped<IClinicService, ClinicService>();
 builder.Services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
 builder.Services.AddScoped<IVeterinarianService, VetRandevuSistemi.Services.Implementations.VeterinarianService>();
@@ -82,6 +92,28 @@ app.UseWhen(
 app.UseRouting();
 
 app.UseAuthentication();
+
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/mcp") &&
+        context.User.Identity?.IsAuthenticated != true)
+    {
+        var authResult = await context.AuthenticateAsync(McpApiKeyAuthenticationHandler.SchemeName);
+        if (authResult.Succeeded && authResult.Principal is not null)
+        {
+            context.User = authResult.Principal;
+        }
+        else if (authResult.Failure is not null)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsJsonAsync(new { message = authResult.Failure.Message });
+            return;
+        }
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 
 app.UseStaticFiles();

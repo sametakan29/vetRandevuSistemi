@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using VetRandevuSistemi.Mcp;
 using VetRandevuSistemi.Models.Constants;
 using VetRandevuSistemi.Models.Entities;
 using VetRandevuSistemi.Models.ViewModels;
@@ -99,6 +100,70 @@ public class AccountController(
     {
         await signInManager.SignOutAsync();
         return RedirectToAction("Index", "Home");
+    }
+
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> McpAccess()
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+
+        var token = await userManager.GetAuthenticationTokenAsync(
+            user,
+            McpApiKeyAuthenticationHandler.TokenLoginProvider,
+            McpApiKeyAuthenticationHandler.TokenName);
+
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            token = McpApiKeyAuthenticationHandler.GenerateApiKey();
+            var saveResult = await userManager.SetAuthenticationTokenAsync(
+                user,
+                McpApiKeyAuthenticationHandler.TokenLoginProvider,
+                McpApiKeyAuthenticationHandler.TokenName,
+                token);
+
+            if (!saveResult.Succeeded)
+            {
+                TempData["ErrorMessage"] = "MCP erişim anahtarı oluşturulurken bir hata oluştu.";
+                token = string.Empty;
+            }
+        }
+
+        var endpointUrl = $"{Request.Scheme}://{Request.Host}/mcp";
+
+        return View(new McpAccessViewModel
+        {
+            UserEmail = user.Email ?? user.UserName ?? string.Empty,
+            FullName = user.FullName,
+            ApiKey = token,
+            EndpointUrl = endpointUrl
+        });
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegenerateMcpToken()
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+
+        var newToken = McpApiKeyAuthenticationHandler.GenerateApiKey();
+        var result = await userManager.SetAuthenticationTokenAsync(
+            user,
+            McpApiKeyAuthenticationHandler.TokenLoginProvider,
+            McpApiKeyAuthenticationHandler.TokenName,
+            newToken);
+
+        if (result.Succeeded)
+            TempData["SuccessMessage"] = "Yeni MCP API anahtarınız oluşturuldu. Eski anahtar artık geçersizdir.";
+        else
+            TempData["ErrorMessage"] = "MCP API anahtarı yenilenemedi.";
+
+        return RedirectToAction(nameof(McpAccess));
     }
 
     [HttpGet]

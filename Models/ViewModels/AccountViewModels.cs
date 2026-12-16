@@ -44,3 +44,11 @@ public class RegisterViewModel
     [Display(Name = "Şifre Tekrar")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }
+
+public class McpAccessViewModel
+{
+    public string UserEmail { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
+    public string EndpointUrl { get; set; } = string.Empty;
+}

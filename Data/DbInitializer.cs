@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using VetRandevuSistemi.Mcp;
 using VetRandevuSistemi.Models.Constants;
 using VetRandevuSistemi.Models.Entities;
 
@@ -30,12 +31,13 @@ public static class DbInitializer
         }
 
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-        await EnsureUserAsync(
+        var adminUser = await EnsureUserAsync(
             userManager,
             email: "b241210060@sakarya.edu.tr",
             password: "sau",
             fullName: "Sistem Yöneticisi",
             role: RoleNames.Admin);
+        await EnsureMcpTokenAsync(userManager, adminUser, "pativet-admin-mcp-token-2026");
 
         var merkezClinic = await EnsureClinicAsync(
             db,
@@ -107,6 +109,9 @@ public static class DbInitializer
 
         var uye1 = await EnsureUserAsync(userManager, "uye1@pativet.com", "sau", "Ahmet Yılmaz", RoleNames.Member);
         var uye2 = await EnsureUserAsync(userManager, "uye2@pativet.com", "sau", "Elif Kaya", RoleNames.Member);
+
+        await EnsureMcpTokenAsync(userManager, uye1, "pativet-uye1-mcp-token-2026");
+        await EnsureMcpTokenAsync(userManager, uye2, "pativet-uye2-mcp-token-2026");
 
         var pamuk = await EnsurePetAsync(db, uye1.Id, "Pamuk", "Kedi", "Van Kedisi", new DateOnly(2023, 5, 14), 4.20m);
         var karabas = await EnsurePetAsync(db, uye1.Id, "Karabaş", "Köpek", "Golden Retriever", new DateOnly(2021, 9, 3), 28.50m);
@@ -193,6 +198,32 @@ public static class DbInitializer
         }
 
         return user;
+    }
+
+    private static async Task EnsureMcpTokenAsync(
+        UserManager<ApplicationUser> userManager,
+        ApplicationUser user,
+        string defaultToken)
+    {
+        var existing = await userManager.GetAuthenticationTokenAsync(
+            user,
+            McpApiKeyAuthenticationHandler.TokenLoginProvider,
+            McpApiKeyAuthenticationHandler.TokenName);
+
+        if (!string.IsNullOrWhiteSpace(existing))
+            return;
+
+        var result = await userManager.SetAuthenticationTokenAsync(
+            user,
+            McpApiKeyAuthenticationHandler.TokenLoginProvider,
+            McpApiKeyAuthenticationHandler.TokenName,
+            defaultToken);
+
+        if (!result.Succeeded)
+        {
+            var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Seed MCP tokenı oluşturulamadı ({user.Email}): {errors}");
+        }
     }
 
     private static async Task<Clinic> EnsureClinicAsync(
